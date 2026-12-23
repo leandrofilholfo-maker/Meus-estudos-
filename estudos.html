@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu tempo de estudo</title>
+<meta name="claude:search" content="Aplicativo para controlar o tempo de estudo por matéria, com cronômetro, registro manual, metas semanais e gráfico da semana. Funciona no celular e no computador.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f8;--card:#fff;--ink:#17213a;--mut:#56617a;--line:#d3dbe8;--ac:#2f4bd8;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101729;--card:#19233b;--ink:#e8edf8;--mut:#a3aec6;--line:#2e3a58;--ac:#93a5ff;--on:#101729;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101729;--card:#19233b;--ink:#e8edf8;--mut:#a3aec6;--line:#2e3a58;--ac:#93a5ff;--on:#101729;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:16px;display:grid;gap:16px}
+@media(min-width:760px){main{grid-template-columns:1fr 1fr;align-items:start}header,#semana{grid-column:1/-1}}
+h1{margin:8px 0 0;font-size:1.7rem}h2{margin:0 0 12px;font-size:1.1rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+p{margin:4px 0;color:var(--mut)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+button{cursor:pointer}button.p{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:700}
+button:disabled{opacity:.5}
+#rel{font-size:clamp(3rem,15vw,4.6rem);font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.l{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.l>*{flex:1 1 90px}
+.m{margin-bottom:14px}.t{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.t button{border:0;color:var(--mut);padding:4px 8px}
+.b{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.b i{display:block;height:100%}
+#graf{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:.8rem}
+.col{height:130px;display:flex;flex-direction:column-reverse;background:var(--bg);border-radius:6px;overflow:hidden;margin:4px 0}
+textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;margin-top:8px}
+[hidden]{display:none!important}nav,.w{grid-column:1/-1}nav{display:flex;gap:8px}nav button{flex:1}
+summary{cursor:pointer;font-weight:700;padding:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}
+.op{display:block;width:100%;text-align:left;margin-top:8px}.ok{border:3px solid #14a38b}.no{border:3px solid #dc4c3e}
+body{padding-bottom:90px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+nav button{border:0;padding:12px 4px;font-size:.9rem}
+header{background:#123c46;color:#fff;border-radius:18px;padding:16px}header p{color:#cfe6e4}header h1{margin:0}
+#hoje{font-size:1.3rem;font-weight:700;color:#fff}
+#anel{display:block;width:min(100%,280px);margin:auto}#anel text{fill:var(--ink);text-anchor:middle}
+.timer{position:relative;width:min(100%,260px);margin:12px auto}.timer svg{display:block;transform:rotate(-90deg)}.timer #rel{position:absolute;inset:0;display:grid;place-items:center;font-size:2.6rem}
+nav{display:grid;grid-template-columns:repeat(3,1fr)}body{padding-bottom:130px}nav button{padding:8px 4px}
+.foco header,.foco nav{display:none}#agora{background:#123c46;color:#fff}#agora p{color:#cfe6e4}
+</style></head><body><main>
+<header><h1>Meu tempo de estudo</h1><p id="hoje"></p><p id="status">Carregando…</p></header>
+<nav><button class="p" data-v="h">Início</button><button data-v="a">Cronômetro</button><button data-v="v">Revisões</button><button data-v="l">Relatórios</button><button data-v="r">Resumos</button><button data-v="q">Questões</button></nav>
+<section class="vh w" id="agora"><p>Agora no ciclo</p><h2 id="prm">Crie uma matéria</h2><button id="estudar" style="width:100%">Estudar agora</button></section>
+<section class="vh"><h2>Ciclo da semana</h2><svg id="anel" viewBox="0 0 200 200" role="img" aria-label="Ciclo de estudos"></svg></section>
+<section class="va w" hidden><h2>Cronômetro</h2>
+<select id="sel" style="width:100%" aria-label="Matéria"></select>
+<datalist id="dl"></datalist><input list="dl" id="ass" style="width:100%;margin-top:8px" maxlength="80" placeholder="Assunto (ex.: frações)" aria-label="Assunto"><select id="alvo" style="width:100%;margin-top:8px" aria-label="Duração"><option value="0">Cronômetro livre</option><option value="1500">Pomodoro 25 min</option><option value="2700">Pomodoro 45 min</option><option value="3000">Pomodoro 50 min</option></select><div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="5"/><circle id="arco" cx="50" cy="50" r="45" fill="none" stroke="var(--ac)" stroke-width="5" pathLength="3600" stroke-dasharray="0 3600"/></svg><div id="rel">00:00:00</div></div>
+<button class="p" id="go" style="width:100%" disabled>Começar a estudar</button><button id="pausa" style="width:100%;margin-top:8px" hidden>Pausar</button><button id="foco" style="width:100%;margin-top:8px">Modo foco</button>
+<h2 style="margin-top:20px">Adicionar tempo manualmente</h2>
+<div class="l"><input id="min" type="number" placeholder="Minutos" aria-label="Minutos"><input id="dia" type="date" aria-label="Data"><button id="add" disabled>Adicionar</button></div>
+<p>Errou? Use minutos negativos para descontar.</p></section>
+<section class="vh"><h2>Matérias</h2><div id="mats"></div>
+<div class="l"><input id="nome" placeholder="Nova matéria" maxlength="40" aria-label="Nome da matéria"><input id="meta" type="number" min="0" step="0.5" placeholder="Meta h/semana" aria-label="Meta em horas por semana"><button class="p" id="nova" disabled>Criar matéria</button></div></section>
+<section class="vh w"><h2>Importar edital</h2><input id="cargo" style="width:100%" placeholder="Cargo (ex.: Escriturário)" aria-label="Cargo">
+<div class="l"><input id="ef" type="file" accept=".pdf,.txt,.md" aria-label="Arquivo do edital"><input id="eh" type="number" min="1" placeholder="Horas por semana" aria-label="Horas por semana"></div>
+<textarea id="et" rows="6" placeholder="Importe o PDF ou cole o conteúdo programático"></textarea><button class="p" id="ler">Ler edital</button><p id="eavi"></p><div id="prev"></div></section>
+<section id="semana" class="vl w" hidden><h2>Esta semana: <span id="total">0min</span></h2><div id="graf"></div></section>
+<section class="vr w" hidden><h2>Novo resumo</h2><select id="rm" aria-label="Matéria"></select>
+<div class="l"><input id="ra" placeholder="Assunto" aria-label="Assunto"><input id="rf" type="file" accept=".pdf,.txt,.md" aria-label="Importar arquivo"></div>
+<textarea id="rt" rows="8" placeholder="Escreva aqui ou importe um PDF ou texto"></textarea><button class="p" id="rs">Salvar resumo</button><p id="ravi"></p><div id="rl"></div></section>
+<section class="vq w" hidden><h2>Importar questões</h2><select id="qm" aria-label="Matéria"></select>
+<div class="l"><input id="qa" placeholder="Assunto" aria-label="Assunto"><input id="qf" type="file" accept=".pdf,.txt,.md" aria-label="Importar arquivo"></div>
+<textarea id="qt" rows="8" placeholder="Quanto é 2 + 2?&#10;A) 3&#10;B) 4&#10;Resposta: B"></textarea><p>Cada questão precisa terminar com uma linha “Resposta:” ou “Gabarito:”.</p>
+<button class="p" id="qs">Salvar questões</button><p id="qavi"></p></section>
+<section class="vq w" hidden><h2>Praticar</h2><select id="qp" aria-label="Matéria para praticar"></select> <button id="prox">Sortear questão</button><div id="quiz"></div><div class="l"><button id="qdel" hidden>Excluir esta questão</button></div></section>
+<section class="vv w" hidden><h2>Para revisar hoje</h2><p>Cada estudo volta para revisão depois de 1, 7 e 30 dias.</p><div id="hj"></div><h2 style="margin-top:20px">Próximos 7 dias</h2><div id="prx"></div></section>
+<section class="vl w" hidden><h2>Total por matéria</h2><div id="tot"></div></section></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),CORES=['#4f6df5','#e0559a','#14a38b','#e89417','#8b5cf6','#dc4c3e','#2596be','#6a9a23'];
+let D={},col=null,apagar=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const fmt=s=>{const m=Math.round(s/60);return m<60?m+'min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')};
+const mats=()=>Object.entries(D).filter(([,v])=>v.t==='m').sort((a,b)=>a[1].c-b[1].c);
+function local(){try{localStorage.setItem('estudos',JSON.stringify(D))}catch(e){}}
+async function put(id,v){if(v)D[id]=v;else delete D[id];draw();if(!col){local();return}
+try{v?await col.doc(id).set(v):await col.doc(id).delete()}catch(e){$('status').textContent='Não foi possível salvar. Verifique a conexão e recarregue.'}}
+const chave=a=>[...a].reduce((n,c)=>(n*31+c.codePointAt(0))>>>0,7);
+function soma(m,dia,seg,a){const id='s_'+dia+'_'+m+(a?'_'+chave(a):''),total=Math.max(0,(D[id]?.seg||0)+seg);put(id,{t:'s',m,d:dia,a,seg:total})}
+function draw(){
+const ms=mats(),sel=$('sel'),run=D.timer,v=run?run.m:sel.value;
+sel.innerHTML=ms.length?ms.map(([id,m])=>`<option value="${esc(id)}">${esc(m.n)}</option>`).join(''):'<option value="">Crie uma matéria primeiro</option>';
+if(D[v])sel.value=v;sel.disabled=!!run;$('ass').disabled=!!run;if(run)$('ass').value=run.a||'';
+for(const i of['rm','qm','qp']){const e=$(i),o=e.value;e.innerHTML=sel.innerHTML;if(D[o])e.value=o}
+$('rs').disabled=$('qs').disabled=!ms.length;
+$('rl').innerHTML=Object.entries(D).filter(([,x])=>x.t==='r'&&D[x.m]).map(([id,x])=>`<details><summary>${esc(D[x.m].n)}: ${esc(x.a||'sem assunto')}</summary><pre>${esc(x.x)}</pre><button data-r="${esc(id)}">Excluir resumo</button></details>`).join('');
+$('go').textContent=run?'Parar e salvar':'Começar a estudar';$('go').disabled=!run&&!ms.length;$('add').disabled=!ms.length;$('nova').disabled=false;
+const h=new Date();h.setHours(12,0,0,0);h.setDate(h.getDate()-(h.getDay()+6)%7);
+const dias=[...Array(7)].map((_,i)=>{const d=new Date(h);d.setDate(d.getDate()+i);return iso(d)});
+const ss=Object.values(D).filter(x=>x.t==='s'&&dias.includes(x.d)&&D[x.m]);
+const t=f=>ss.filter(f).reduce((a,x)=>a+x.seg,0);
+$('total').textContent=fmt(t(()=>true));$('dl').innerHTML=(D[sel.value]?.as||[]).map(a=>`<option value="${esc(a)}">`).join('');extras(ms);$('alvo').disabled=!!run;if(run)$('alvo').value=run.alvo||0;
+$('pausa').hidden=!run;$('pausa').textContent=run&&!run.ini?'Continuar':'Pausar';
+const hj=ss.filter(x=>x.d===iso(new Date())&&x.seg);$('hoje').textContent=`Hoje: ${fmt(hj.reduce((a,x)=>a+x.seg,0))} em ${new Set(hj.map(x=>x.m)).size} matéria(s)`;
+const peso=m=>m.meta||1,soP=ms.reduce((a,[,m])=>a+peso(m),0),metaT=ms.reduce((a,[,m])=>a+(+m.meta||0),0);let ini=0;
+$('anel').innerHTML=(ms.length?ms.map(([,m])=>{const f=peso(m)/soP*1000,c=`<circle cx="100" cy="100" r="80" fill="none" stroke="${CORES[m.k%8]}" stroke-width="30" pathLength="1000" stroke-dasharray="${f} ${1000-f}" stroke-dashoffset="${-ini}" transform="rotate(-90 100 100)"><title>${esc(m.n)}</title></circle>`;ini+=f;return c}).join(''):'<circle cx="100" cy="100" r="80" fill="none" stroke="var(--line)" stroke-width="30"/>')+`<text x="100" y="92" font-size="12">Estudei</text><text x="100" y="116" font-size="24" font-weight="700">${fmt(t(()=>true))}</text><text x="100" y="134" font-size="11">${metaT?'de '+metaT+'h':'na semana'}</text>`;
+$('mats').innerHTML=ms.map(([id,m])=>{const s=t(x=>x.m===id),p=m.meta?Math.min(100,s/36/m.meta):0;
+return `<div class="m"><div class="t"><b style="border-left:8px solid ${CORES[m.k%8]};padding-left:8px">${esc(m.n)}${p>=100?' ✓':''}</b><span>${fmt(s)}${m.meta?' de '+esc(m.meta)+'h':''} <button data-x="${esc(id)}">${apagar===id?'Confirmar exclusão':'Excluir'}</button></span></div>${m.meta?`<div class="b"><i style="width:${p}%;background:${CORES[m.k%8]}"></i></div>`:''}${[...new Set(ss.filter(x=>x.m===id&&x.a).map(x=>x.a))].map(a=>`<p>${esc(a)}: ${fmt(t(x=>x.m===id&&x.a===a))}</p>`).join('')}${m.as?`<details><summary>Assuntos do edital (${m.as.filter(a=>visto(id,a)).length}/${m.as.length})</summary>${m.as.map((a,i)=>`<button class="op" data-s="${esc(id)}" data-i="${i}">${visto(id,a)?'✓ ':''}${esc(a)}</button>`).join('')}</details>`:''}</div>`}).join('')||'<p>Nenhuma matéria ainda. Crie a primeira abaixo.</p>';
+const max=Math.max(3600,...dias.map(d=>t(x=>x.d===d)));
+$('graf').innerHTML=dias.map((d,i)=>`<div>${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]}<div class="col">${ss.filter(x=>x.d===d).map(x=>`<i style="height:${x.seg/max*100}%;background:${CORES[D[x.m].k%8]}"></i>`).join('')}</div>${fmt(t(x=>x.d===d))}</div>`).join('');
+}
+const decorrido=r=>r?(r.acc||0)+(r.ini?(Date.now()-r.ini)/1000:0):0;
+setInterval(()=>{let s=Math.max(0,Math.floor(decorrido(D.timer)));const al=D.timer?.alvo;if(al&&s>=al){parar(al);return}if(al)s=al-s;$('rel').textContent=[s/3600,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':');$('arco').setAttribute('stroke-dasharray',(s%3600)+' 3600')},500);
+function parar(seg){const r=D.timer;if(!r)return;put('timer',null);if(D[r.m])soma(r.m,r.d||iso(new Date(r.ini)),Math.round(seg),r.a||'')}
+$('go').onclick=()=>{if(D.timer)parar(decorrido(D.timer));else if($('sel').value)put('timer',{t:'t',m:$('sel').value,a:$('ass').value.trim(),d:iso(new Date()),acc:0,alvo:+$('alvo').value,ini:Date.now()})};
+$('pausa').onclick=()=>{const r=D.timer;if(r)put('timer',{...r,d:r.d||iso(new Date(r.ini)),acc:decorrido(r),ini:r.ini?null:Date.now()})};
+$('add').onclick=()=>{const n=Number($('min').value),m=$('sel').value;if(n&&m&&$('dia').value){soma(m,$('dia').value,n*60,$('ass').value.trim());$('min').value=''}};
+$('nova').onclick=()=>{const n=$('nome').value.trim();if(!n)return $('nome').focus();put('m_'+Date.now(),{t:'m',n,meta:Math.max(0,Number($('meta').value)||0),k:mats().length,c:Date.now()});$('nome').value=$('meta').value=''};
+const visto=(m,a)=>Object.values(D).some(x=>x.t==='s'&&x.m===m&&x.a===a&&x.seg);
+$('sel').onchange=()=>{$('ass').value='';draw()};
+$('mats').onclick=e=>{const s=e.target.dataset.s;if(s){if(!D.timer){$('sel').value=s;draw();$('ass').value=D[s].as[e.target.dataset.i]}document.querySelector('nav [data-v="a"]').click();return}const id=e.target.dataset.x;if(!id)return;if(apagar!==id){apagar=id;draw();return}if(D.timer?.m===id)put('timer',null);put(id,null)};
+$('dia').value=iso(new Date());
+let achado=[];
+$('ef').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('eavi').textContent='Lendo arquivo…';try{$('et').value=(await ler(f)).trim();$('eavi').textContent=$('et').value?'Arquivo lido. Informe o cargo e toque em “Ler edital”.':'Não achei texto (PDF escaneado?).'}catch(x){$('eavi').textContent='Não consegui ler este arquivo.'}};
+$('ler').onclick=async()=>{let t=$('et').value.trim();if(!t)return;const av=$('eavi');$('ler').disabled=true;av.textContent='Analisando o edital… pode levar um minuto.';$('prev').innerHTML='';
+try{const ai=window.claude&&await claude.use('sample');if(!ai){av.textContent='A leitura automática não está disponível aqui.';return}
+let aviso='';if(t.length>80000){const i=t.search(/conte[úu]dos? program[áa]ticos?\s*\n/i);t=t.slice(Math.max(0,i),Math.max(0,i)+80000);aviso=' O edital é longo e li só um trecho: confira se falta algo.'}
+const v=await ai.json(`Extraia o conteúdo programático do edital abaixo para o cargo "${$('cargo').value||'não informado'}". Use somente o que está no texto. Responda apenas JSON: {"materias":[{"nome":"...","peso":1,"assuntos":["..."]}]}. peso = peso ou número de questões da matéria no edital, ou 1 se não houver. Assuntos curtos. Se não houver conteúdo programático, devolva materias vazio.\n\n<edital>\n${t}\n</edital>`);
+achado=(v?.materias||[]).filter(m=>m&&m.nome&&Array.isArray(m.assuntos));
+if(!achado.length){av.textContent='Não encontrei o conteúdo programático. Cole só essa parte do edital.';return}
+av.textContent='Confira antes de criar.'+aviso;
+$('prev').innerHTML=achado.map(m=>`<details><summary>${esc(m.nome)} (${m.assuntos.length})</summary><pre>${esc(m.assuntos.join('\n'))}</pre></details>`).join('')+'<button class="p" id="criar">Criar matérias</button>';
+}catch(x){av.textContent='Não consegui analisar. Tente colar só o conteúdo programático do seu cargo.'}finally{$('ler').disabled=false}};
+$('prev').onclick=e=>{if(e.target.id!=='criar')return;const horas=+$('eh').value||0,soma_=achado.reduce((a,m)=>a+(+m.peso||1),0),base=mats().length;
+achado.forEach((m,i)=>{const n=String(m.nome).slice(0,60),old=mats().find(([,x])=>x.n.toLowerCase()===n.toLowerCase()),meta=horas?Math.max(.5,Math.round(horas*(+m.peso||1)/soma_*2)/2):0,as=m.assuntos.map(a=>String(a).slice(0,80));
+put(old?old[0]:'m_'+Date.now()+'_'+i,old?{...old[1],as,meta:meta||old[1].meta}:{t:'m',n,meta,as,k:base+i,c:Date.now()+i})});
+$('prev').innerHTML='';$('eavi').textContent='Matérias criadas. Veja os assuntos em “Matérias”.'};
+const aba=v=>document.querySelector(`nav [data-v="${v}"]`).click();
+$('foco').onclick=()=>{const f=document.body.classList.toggle('foco');$('foco').textContent=f?'Sair do foco':'Modo foco'};
+$('estudar').onclick=()=>{const id=$('estudar').dataset.m;if(!D[id]){$('nome').focus();return}if(!D.timer)$('sel').value=id;aba('a')};
+$('hj').onclick=e=>{const k=e.target.dataset.f;if(k)put(k,{t:'f'})};
+function extras(ms){
+const feito=id=>Object.values(D).filter(x=>x.t==='s'&&x.m===id),ha=new Date();ha.setHours(12,0,0,0);
+const seg=new Date(ha);seg.setDate(seg.getDate()-(seg.getDay()+6)%7);
+const sem=id=>feito(id).filter(x=>x.d>=iso(seg)).reduce((a,x)=>a+x.seg,0);
+const prox=[...ms].sort((a,b)=>sem(a[0])/(a[1].meta||1)-sem(b[0])/(b[1].meta||1))[0];
+$('prm').textContent=prox?prox[1].n:'Crie uma matéria';$('estudar').dataset.m=prox?prox[0]:'';
+const hoje=iso(ha),lim=new Date(ha);lim.setDate(lim.getDate()+7);const agora=[],depois=[];
+for(const[id,x]of Object.entries(D))if(x.t==='s'&&x.seg&&D[x.m])for(const n of[1,7,30]){const d=new Date(x.d+'T12:00');d.setDate(d.getDate()+n);const q=iso(d),k='f_'+n+'_'+id;if(D[k])continue;const nome=esc(D[x.m].n+(x.a?': '+x.a:''));
+if(q<=hoje)agora.push(`<div class="t m"><span>${nome} (${n} d)</span><button data-f="${esc(k)}">Revisei</button></div>`);else if(q<=iso(lim))depois.push([q,nome])}
+$('hj').innerHTML=agora.join('')||'<p>Nada para revisar hoje.</p>';
+$('prx').innerHTML=depois.sort().map(([q,n])=>`<p>${q.slice(8)}/${q.slice(5,7)}: ${n}</p>`).join('')||'<p>As revisões aparecem depois que você estuda.</p>';
+$('tot').innerHTML=ms.map(([id,m])=>`<div class="t m"><b>${esc(m.n)}</b><span>${fmt(feito(id).reduce((a,x)=>a+x.seg,0))}</span></div>`).join('')||'<p>Sem registros ainda.</p>'}
+document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(!v)return;for(const b of e.currentTarget.children)b.className=b===e.target?'p':'';for(const k of'harqvl')document.querySelectorAll('.v'+k).forEach(s=>s.hidden=k!==v)};
+async function ler(f){if(!/\.pdf$/i.test(f.name))return f.text();const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t='';for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();t+=c.items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')+'\n'}return t}
+for(const k of'rq')$(k+'f').onchange=async e=>{const f=e.target.files[0];if(!f)return;const av=$(k+'avi');av.textContent='Lendo arquivo…';try{const t=(await ler(f)).trim();$(k+'t').value=t;av.textContent=t?'Confira o texto e salve.':'Não achei texto (PDF escaneado?).'}catch(x){av.textContent='Não consegui ler este arquivo.'}};
+$('rs').onclick=()=>{const x=$('rt').value.trim(),m=$('rm').value;if(!x||!D[m])return;if(x.length>60000){$('ravi').textContent='Texto muito grande. Divida em partes de até 60 mil caracteres.';return}put('r_'+Date.now(),{t:'r',m,a:$('ra').value.trim(),x});$('rt').value=$('rf').value='';$('ravi').textContent='Resumo salvo.'};
+$('rl').onclick=e=>{const id=e.target.dataset.r;if(!id)return;if(e.target.dataset.ok)put(id,null);else{e.target.dataset.ok=1;e.target.textContent='Confirmar exclusão'}};
+function separar(txt){const out=[];let p=[],o=[];for(const bruta of txt.split('\n')){const l=bruta.trim();if(!l)continue;const g=l.match(/^(?:resposta|gabarito)\s*:\s*(.+)$/i),a=l.match(/^\(?([a-e])\s*[).]\s*(.+)$/i);
+if(g){if(p.length)out.push({p:p.join('\n'),o,g:g[1]});p=[];o=[]}else if(a&&p.length)o.push([a[1].toUpperCase(),a[2]]);else if(o.length)o[o.length-1][1]+=' '+l;else p.push(l)}return out}
+$('qs').onclick=()=>{const m=$('qm').value,l=separar($('qt').value);if(!D[m])return;if(!l.length){$('qavi').textContent='Nenhuma questão encontrada. Confira as linhas “Resposta:”.';return}
+l.forEach((q,i)=>put('q_'+Date.now()+'_'+i,{t:'q',m,a:$('qa').value.trim(),p:q.p,o:q.o.map(([k,v])=>({k,v})),g:q.g}));$('qt').value=$('qf').value='';$('qavi').textContent=l.length+' questão(ões) salva(s).'};
+let atual=null;
+$('prox').onclick=()=>{let l=Object.keys(D).filter(k=>D[k].t==='q'&&D[k].m===$('qp').value);if(l.length>1)l=l.filter(k=>k!==atual);atual=l[Math.floor(Math.random()*l.length)]||null;const q=D[atual];$('qdel').hidden=!q;
+$('quiz').innerHTML=q?`<p>${esc(q.a||'')}</p><pre>${esc(q.p)}</pre>`+(q.o.length?q.o.map(o=>`<button class="op" data-k="${esc(o.k)}">${esc(o.k)}) ${esc(o.v)}</button>`).join(''):'<button class="op" data-k="">Mostrar resposta</button>')+'<p id="res"></p>':'<p>Nenhuma questão nesta matéria ainda.</p>'};
+$('quiz').onclick=e=>{const b=e.target.closest('[data-k]'),q=D[atual];if(!b||!q)return;const k=b.dataset.k,c=q.g.trim()[0].toUpperCase();if(k){b.classList.add(k===c?'ok':'no');$('res').textContent=k===c?'Certo!':'Errado. Resposta: '+q.g}else $('res').textContent=q.g};
+$('qdel').onclick=()=>{if(atual)put(atual,null);atual=null;$('quiz').innerHTML='';$('qdel').hidden=true};
+function semNuvem(){try{D=JSON.parse(localStorage.getItem('estudos'))||{}}catch(e){}$('status').textContent='Salvando apenas neste aparelho.';draw()}
+(async()=>{try{
+const db=window.claude&&await claude.use('db'),user=db&&await claude.use('user'),uid=user&&await user.id();
+if(!uid)return semNuvem();
+const c=db.collection('data/users/'+uid);
+c.onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;col=c;D={};s.docs.forEach(d=>D[d.id]={...d.data()});$('status').textContent='Sincronizado com sua conta.';draw()},()=>{$('status').textContent='Não foi possível carregar seus dados. Recarregue a página.'});
+}catch(e){semNuvem()}})();
+</script></body></html>
