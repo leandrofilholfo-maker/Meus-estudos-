@@ -5,68 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meus Estudos</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 720px;
-      margin: 2rem auto;
-      padding: 0 1rem;
-      background: #111;
-      color: #f3f4f6;
-    }
-    .card {
-      background: #1b1d22;
-      border: 1px solid #2d3139;
-      border-radius: 10px;
-      padding: 1rem;
-      margin-bottom: 1rem;
-    }
-    .row {
-      display: flex;
-      gap: 0.5rem;
-      margin-top: 0.75rem;
-    }
-    input, button {
-      padding: 0.65rem 0.9rem;
-      border-radius: 8px;
-      border: 1px solid #3b404b;
-      font-size: 1rem;
-    }
-    input {
-      flex: 1;
-      background: #111317;
-      color: #fff;
-    }
-    button {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      cursor: pointer;
-    }
-    button.secondary {
-      background: #374151;
-    }
-    ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.6rem 0;
-      border-bottom: 1px solid #2b2f38;
-      gap: 0.75rem;
-    }
-    .done {
-      text-decoration: line-through;
-      opacity: 0.6;
-    }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; background: #111; color: #f3f4f6; }
+    .card { background: #1b1d22; border: 1px solid #2d3139; border-radius: 10px; padding: 1rem; margin-bottom: 1rem; }
+    .row { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    input, button { padding: 0.65rem 0.9rem; border-radius: 8px; border: 1px solid #3b404b; font-size: 1rem; }
+    input { flex: 1; background: #111317; color: #fff; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; }
+    button.secondary { background: #374151; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid #2b2f38; gap: 0.75rem; }
+    .done { text-decoration: line-through; opacity: 0.6; }
   </style>
 </head>
 <body>
   <h1>Meus Estudos</h1>
-
   <div class="card">
     <div id="status">A verificar sessão...</div>
     <div class="row">
@@ -74,7 +26,6 @@
       <button id="logout-btn" class="secondary" style="display:none;">Sair</button>
     </div>
   </div>
-
   <div class="card" id="app-card" style="display:none;">
     <form id="add-form" class="row">
       <input id="topic-input" type="text" placeholder="Ex.: Revisar capítulo 3..." required />
@@ -82,13 +33,96 @@
     </form>
     <ul id="topics-list"></ul>
   </div>
-
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signOut,
-      onAuthStateChanged
-    } from "
+    import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBcEo50xuWVGqJOuXJ6RyEm_LN11NIWO_",
+      authDomain: "meus-estudos-75006.firebaseapp.com",
+      projectId: "meus-estudos-75006",
+      storageBucket: "meus-estudos-75006.firebasestorage.app",
+      messagingSenderId: "262757727569",
+      appId: "1:262757727569:web:e614a1fa8448c04c6f",
+      measurementId: "G-4JTGG65W5D"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const statusEl = document.getElementById("status");
+    const loginBtn = document.getElementById("login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const appCard = document.getElementById("app-card");
+    const addForm = document.getElementById("add-form");
+    const topicInput = document.getElementById("topic-input");
+    const topicsList = document.getElementById("topics-list");
+
+    let unsubscribeSnapshot = null;
+
+    getRedirectResult(auth).catch((err) => {
+      statusEl.textContent = "Erro no login: " + err.message;
+    });
+
+    loginBtn.addEventListener("click", async () => {
+      try {
+        await signInWithRedirect(auth, provider);
+      } catch (err) {
+        statusEl.textContent = "Erro no login: " + err.message;
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+      if (!user) {
+        statusEl.textContent = "Sem sessão iniciada.";
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+        appCard.style.display = "none";
+        topicsList.innerHTML = "";
+        return;
+      }
+      statusEl.textContent = "Ligado como " + user.email;
+      loginBtn.style.display = "none";
+      logoutBtn.style.display = "inline-block";
+      appCard.style.display = "block";
+
+      const colRef = collection(db, "users", user.uid, "estudos");
+      const q = query(colRef, orderBy("createdAt", "desc"));
+      unsubscribeSnapshot = onSnapshot(q, (snap) => {
+        topicsList.innerHTML = "";
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          const li = document.createElement("li");
+          const span = document.createElement("span");
+          span.textContent = data.title || "";
+          if (data.done) span.classList.add("done");
+          span.style.cursor = "pointer";
+          span.addEventListener("click", () => updateDoc(doc(db, "users", user.uid, "estudos", docSnap.id), { done: !data.done }));
+          const delBtn = document.createElement("button");
+          delBtn.textContent = "Apagar";
+          delBtn.className = "secondary";
+          delBtn.addEventListener("click", () => deleteDoc(doc(db, "users", user.uid, "estudos", docSnap.id)));
+          li.append(span, delBtn);
+          topicsList.appendChild(li);
+        });
+      });
+
+      addForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const title = topicInput.value.trim();
+        if (!title) return;
+        await addDoc(colRef, { title, done: false, createdAt: serverTimestamp() });
+        topicInput.value = "";
+      };
+    });
+  </script>
+</body>
+</html>
